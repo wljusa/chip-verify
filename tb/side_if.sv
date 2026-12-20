@@ -1,0 +1,24 @@
+interface side_if (input logic clk, input logic rst_n);
+  logic [7:0] gpio_in;
+  logic [7:0] gpio_out;
+  logic [7:0] gpio_oe;
+  logic       uart_rx;
+  logic       uart_tx;
+  logic       irq_gpio;
+  logic       irq_timer;
+  logic       irq_uart;
+  logic       ddr_cmd_valid;
+  logic [2:0] ddr_cmd;
+  logic [1:0] ddr_cmd_bank;
+  logic       apb_psel_gpio;
+  logic       apb_psel_timer;
+  logic       apb_psel_uart;
+  logic       apb_penable;
+  logic       apb_pwrite;
+  logic [7:0] apb_paddr;
+  logic [31:0] apb_pwdata;
+  logic [31:0] apb_prdata_gpio, apb_prdata_timer, apb_prdata_uart;
+  logic       apb_pready_gpio, apb_pready_timer, apb_pready_uart;
+  logic       apb_pslverr_gpio, apb_pslverr_timer, apb_pslverr_uart;
+  logic [1:0] apb_sel;
+endinterface

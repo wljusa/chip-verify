@@ -1,5 +1,8 @@
 name: chip-verify
 
+# Draft workflow. The current GitHub token has repo scope only, so this file
+# stays in ci/ and is not installed under .github/workflows.
+
 on:
   push:
   pull_request:
@@ -10,10 +13,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Verilator
-        run: sudo apt-get update && sudo apt-get install -y verilator g++ make curl
+        run: sudo apt-get update && sudo apt-get install -y verilator g++ make curl python3 z3
       - name: Setup UVM
         run: make setup
       - name: Smoke
         run: make sim TEST=soc_smoke
       - name: Regression
         run: python3 scripts/regress.py && python3 scripts/report.py
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chip-verify-report
+          path: |
+            report
+            logs/*.log
+            logs/*.cov

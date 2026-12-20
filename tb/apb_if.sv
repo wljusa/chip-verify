@@ -8,7 +8,8 @@ interface apb_if (input logic pclk, input logic presetn);
   logic        pready;
   logic        pslverr;
 
-  clocking drv_cb @(posedge pclk);
+  // Drive on negedge so the slave samples stable SETUP/ACCESS values at posedge.
+  clocking drv_cb @(negedge pclk);
     default input #1step output #0;
     output psel, penable, pwrite, paddr, pwdata;
     input  prdata, pready, pslverr;

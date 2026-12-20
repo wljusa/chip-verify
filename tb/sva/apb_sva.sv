@@ -8,27 +8,33 @@ module apb_sva (
     input logic [31:0] pwdata,
     input logic        pready
 );
-  // SETUP must be followed by ACCESS on the next cycle.
-  property p_setup_then_access;
-    @(posedge pclk) disable iff (!presetn)
-      (psel && !penable) |=> (psel && penable);
-  endproperty
-  assert property (p_setup_then_access)
-    else $error("APB: SETUP was not followed by ACCESS");
+  logic        setup_d;
+  logic        wait_d;
+  logic        pwrite_d;
+  logic [7:0]  paddr_d;
+  logic [31:0] pwdata_d;
 
-  // ACCESS must hold until PREADY.
-  property p_access_hold;
-    @(posedge pclk) disable iff (!presetn)
-      (psel && penable && !pready) |=> (psel && penable);
-  endproperty
-  assert property (p_access_hold)
-    else $error("APB: ACCESS dropped before PREADY");
-
-  // Address and write data stay stable through ACCESS.
-  property p_ctrl_stable;
-    @(posedge pclk) disable iff (!presetn)
-      (psel && penable && !pready) |=> ($stable(paddr) && $stable(pwrite) && $stable(pwdata));
-  endproperty
-  assert property (p_ctrl_stable)
-    else $error("APB: control changed while waiting for PREADY");
+  // Check after NBA so a wait-state slave's registered PREADY is visible.
+  always @(posedge pclk or negedge presetn) begin
+    if (!presetn) begin
+      setup_d  <= 1'b0;
+      wait_d   <= 1'b0;
+      pwrite_d <= 1'b0;
+      paddr_d  <= 8'h0;
+      pwdata_d <= 32'h0;
+    end else begin
+      #1;
+      if (setup_d && !(psel && penable))
+        $error("APB: SETUP was not followed by ACCESS");
+      if (wait_d && !(psel && penable))
+        $error("APB: ACCESS dropped before PREADY");
+      if (wait_d && (pwrite !== pwrite_d || paddr !== paddr_d || pwdata !== pwdata_d))
+        $error("APB: control changed while waiting for PREADY");
+      setup_d  <= psel && !penable;
+      wait_d   <= psel && penable && !pready;
+      pwrite_d <= pwrite;
+      paddr_d  <= paddr;
+      pwdata_d <= pwdata;
+    end
+  end
 endmodule

@@ -51,6 +51,8 @@ module axil_to_apb (
     reg [31:0] addr_q;
     reg [31:0] wdata_q;
     reg        write_q;
+    reg        aw_hs;
+    reg        w_hs;
     reg [7:0]  timeout;
 
     wire [3:0] sel = addr_q[15:12];
@@ -86,6 +88,8 @@ module axil_to_apb (
             addr_q        <= 32'h0;
             wdata_q       <= 32'h0;
             write_q       <= 1'b0;
+            aw_hs         <= 1'b0;
+            w_hs          <= 1'b0;
             timeout       <= 8'h0;
         end else begin
             case (state)
@@ -97,25 +101,37 @@ module axil_to_apb (
                     psel_uart     <= 1'b0;
                     penable       <= 1'b0;
                     timeout       <= 8'h0;
-                    if (s_axi_awvalid && s_axi_wvalid) begin
-                        s_axi_awready <= 1'b1;
-                        s_axi_wready  <= 1'b1;
+                    s_axi_awready <= !aw_hs;
+                    s_axi_wready  <= !w_hs;
+                    s_axi_arready <= !(aw_hs || w_hs);
+                    if (s_axi_awvalid && s_axi_awready) begin
+                        aw_hs  <= 1'b1;
+                        addr_q <= s_axi_awaddr;
+                    end
+                    if (s_axi_wvalid && s_axi_wready) begin
+                        w_hs    <= 1'b1;
+                        wdata_q <= s_axi_wdata;
+                    end
+                    if ((aw_hs || (s_axi_awvalid && s_axi_awready)) &&
+                        (w_hs  || (s_axi_wvalid  && s_axi_wready))) begin
+                        if (!aw_hs)
+                            addr_q <= s_axi_awaddr;
+                        if (!w_hs)
+                            wdata_q <= s_axi_wdata;
+                        s_axi_awready <= 1'b0;
+                        s_axi_wready  <= 1'b0;
                         s_axi_arready <= 1'b0;
-                        addr_q        <= s_axi_awaddr;
-                        wdata_q       <= s_axi_wdata;
                         write_q       <= 1'b1;
+                        aw_hs         <= 1'b0;
+                        w_hs          <= 1'b0;
                         state         <= ST_SETUP;
-                    end else if (s_axi_arvalid) begin
-                        s_axi_arready <= 1'b1;
+                    end else if (s_axi_arvalid && s_axi_arready && !aw_hs && !w_hs) begin
+                        s_axi_arready <= 1'b0;
                         s_axi_awready <= 1'b0;
                         s_axi_wready  <= 1'b0;
                         addr_q        <= s_axi_araddr;
                         write_q       <= 1'b0;
                         state         <= ST_SETUP;
-                    end else begin
-                        s_axi_awready <= 1'b0;
-                        s_axi_wready  <= 1'b0;
-                        s_axi_arready <= 1'b0;
                     end
                 end
                 ST_SETUP: begin
@@ -166,12 +182,20 @@ module axil_to_apb (
                         psel_uart  <= 1'b0;
                         penable    <= 1'b0;
                         if (write_q) begin
+`ifdef BUG_BRIDGE_NO_SLVERR
+                            s_axi_bresp  <= RESP_OKAY;
+`else
                             s_axi_bresp  <= (pslverr || timeout == 8'hFF) ? RESP_SLVERR : RESP_OKAY;
+`endif
                             s_axi_bvalid <= 1'b1;
                             state        <= ST_BRESP;
                         end else begin
                             s_axi_rdata  <= prdata;
+`ifdef BUG_BRIDGE_NO_SLVERR
+                            s_axi_rresp  <= RESP_OKAY;
+`else
                             s_axi_rresp  <= (pslverr || timeout == 8'hFF) ? RESP_SLVERR : RESP_OKAY;
+`endif
                             s_axi_rvalid <= 1'b1;
                             state        <= ST_RRESP;
                         end
