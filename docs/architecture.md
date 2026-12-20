@@ -35,3 +35,10 @@ flowchart TB
 ## 复用方式
 
 同一套 `bus_txn` 和 `bus_seq` 同时服务 APB 与 AXI-Lite。换 DUT 时只改 `tb_top` 的宏和 `chip_cfg`，agent 不用重写。
+
+## 后续扩展
+
+同一套结构可以接到更大的 SoC 验证：
+
+- DDR：增加命令/数据 agent，scoreboard 用内存模型比对读写，SVA 检查 tRCD、tRP 一类时序窗口
+- PCIe：先做 TLP 层 agent 和配置空间访问，再考虑链路训练

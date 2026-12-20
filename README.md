@@ -1,8 +1,6 @@
 # chip-verify
 
-个人实践的 IP/SoC 验证平台：用 SystemVerilog/UVM 验证 APB 外设和 AXI4-Lite 到 APB 桥，覆盖模块级与系统级。
-
-这是面试准备用的开源练习项目，不是流片或商业项目经历。
+IP/SoC 验证平台：用 SystemVerilog/UVM 验证 APB 外设和 AXI4-Lite 到 APB 桥，覆盖模块级与系统级。平台按可复用 agent、记分板、断言和回归报告组织，便于接到后续公司项目。
 
 ## 能做什么
 
@@ -12,7 +10,7 @@
 - SVA 协议检查、scoreboard、功能覆盖
 - DPI-C 参考模型比对读数据
 - Python 回归与覆盖率摘要
-- 可开关缺陷，用来演示记分板如何抓住读数据错位、漏中断、桥未回 SLVERR
+- 可开关缺陷，用于确认记分板能抓住读数据错位、漏中断、桥未回 SLVERR
 
 ## 5 分钟跑通
 
@@ -41,7 +39,7 @@ make sim TEST=soc_smoke SIM=questa
 rtl/          APB 外设、AXI-Lite 桥、系统顶层
 tb/           UVM agent、env、SVA、用例、DPI-C
 scripts/      回归与报告
-docs/         验证计划、架构、覆盖率、面试对照
+docs/         验证计划、架构、覆盖率与扩展说明
 ci/           持续集成工作流草稿
 ```
 
